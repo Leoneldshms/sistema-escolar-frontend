@@ -1,96 +1,128 @@
-import { Component, inject, Input, OnInit } from '@angular/core';
-import { SHARED_IMPORTS } from '../../shared/shared.imports';
 import { Location } from '@angular/common';
+import { Component, inject, Input, OnInit } from '@angular/core';
+import { provideNativeDateAdapter } from '@angular/material/core';
+import { MaestroApi, ErroresFormulario, RegistroMaestro } from '../../interfaces/usuarios.interfaces';
 import { MaestrosService } from '../../services/maestros-service';
-import { DatosMaestro } from '../../interfaces/usuarios.interfaces';
 import { NotificationService } from '../../services/tools/notification-service';
+import { mensajeError } from '../../shared/mensaje-error';
+import { SHARED_IMPORTS } from '../../shared/shared.imports';
 
 @Component({
   selector: 'app-registro-maestros',
-  imports: [
-    ...SHARED_IMPORTS
-  ],
+  imports: [...SHARED_IMPORTS],
+  providers: [provideNativeDateAdapter()],
   templateUrl: './registro-maestros.html',
   styleUrl: './registro-maestros.scss',
 })
 export class RegistroMaestros implements OnInit {
-  @Input() rol: string = '';
-  @Input() datos_user: DatosMaestro = {} as DatosMaestro;
+  @Input() rol = '';
+  @Input() datos_user: MaestroApi = {} as MaestroApi;
 
   private location = inject(Location);
   private maestrosService = inject(MaestrosService);
   private notificationService = inject(NotificationService);
 
-  public maestro: any = {};
-  public errors: any = {};
-  public editar: boolean = false;
-  public idUser: number = 0;
+  public maestro: RegistroMaestro = this.maestrosService.esquemaMaestro();
+  public errors: ErroresFormulario = {};
+  public editar = false;
+  public enviando = false;
+  public hide_1 = false;
+  public hide_2 = false;
+  public inputType_1: 'password' | 'text' = 'password';
+  public inputType_2: 'password' | 'text' = 'password';
+  public maxDate = new Date();
 
-  constructor() { }
+  public areas_investigacion: string[] = [
+    'Desarrollo Web',
+    'Programación',
+    'Bases de datos',
+    'Redes',
+    'Matemáticas',
+  ];
+
+  public materias: string[] = [
+    'Aplicaciones Web',
+    'Programación 1',
+    'Bases de datos',
+    'Tecnologías Web',
+    'Minería de datos',
+    'Desarrollo móvil',
+    'Estructuras de datos',
+    'Administración de redes',
+    'Ingeniería de Software',
+    'Administración de S.O.',
+  ];
 
   ngOnInit(): void {
-    this.maestro = this.maestrosService.esquemaMaestro();
-    console.log('Datos del maestro:', this.maestro);
+    this.maestro.rol = this.rol || 'maestro';
   }
 
   public regresar(): void {
     this.location.back();
   }
 
-  public registrar() {
-    this.errors = {};
-    this.errors = this.maestrosService.validarMaestro(this.maestro, this.editar);
+  public showPassword(): void {
+    this.inputType_1 = this.hide_1 ? 'password' : 'text';
+    this.hide_1 = !this.hide_1;
+  }
 
-    console.log('Errores de validación:', this.errors);
+  public showPwdConfirmar(): void {
+    this.inputType_2 = this.hide_2 ? 'password' : 'text';
+    this.hide_2 = !this.hide_2;
+  }
+
+  public registrar(): void {
+    this.errors = this.maestrosService.validarMaestro(this.maestro, this.editar);
 
     if (Object.keys(this.errors).length > 0) {
       return;
     }
 
-    // El backend espera los datos del usuario y del maestro en el nivel principal.
-    const maestroParaEnviar = {
-      id_trabajador: this.maestro.id_trabajador,
-      password: this.maestro.password,
-      first_name: this.maestro.first_name,
-      last_name: this.maestro.last_name,
-      email: this.maestro.email,
-
-      fecha_nacimiento: this.maestro.fecha_nacimiento,
-      telefono: this.maestro.telefono,
-      rfc: this.maestro.rfc,
-      cubiculo: this.maestro.cubiculo,
-      area_investigacion: Number(this.maestro.area_investigacion),
-      materias: this.maestro.materias
+    const data = {
+      ...this.maestro,
+      rol: this.rol || 'maestro',
+      fecha_nacimiento: this.formatearFecha(this.maestro.fecha_nacimiento as Date),
     };
 
-    // Llamada al backend con el objeto estructurado
-    this.maestrosService.registrarMaestro(maestroParaEnviar).subscribe({
-      next: (response) => {
-        console.log('Respuesta del backend (Maestro):', response);
+    this.enviando = true;
+    this.maestrosService.registrarMaestro(data).subscribe({
+      next: () => {
+        this.enviando = false;
         this.notificationService.success('Maestro registrado correctamente');
         this.regresar();
       },
       error: (error) => {
-        console.error('Respuesta del backend:', error.error);
-        console.error('Error al registrar el maestro:', error);
-        this.notificationService.error('Error al registrar el maestro');
-      }
+        this.enviando = false;
+        this.notificationService.error(mensajeError(error, 'Error al registrar el maestro'));
+      },
     });
   }
 
-  public actualizar() {
-    // TODO: Implementar lógica de actualización si se requiere
+  public actualizar(): void {}
+
+  public checkboxChange(event: { checked: boolean }, materia: string): void {
+    if (event.checked) {
+      if (!this.maestro.materias_array.includes(materia)) {
+        this.maestro.materias_array.push(materia);
+      }
+    } else {
+      this.maestro.materias_array = this.maestro.materias_array.filter((item) => item !== materia);
+    }
+  }
+
+  public revisarSeleccion(materia: string): boolean {
+    return this.maestro.materias_array.includes(materia);
   }
 
   public soloLetras(event: KeyboardEvent): void {
-    const charCode = event.key.charCodeAt(0);
-
-    if (
-      !(charCode >= 65 && charCode <= 90) &&
-      !(charCode >= 97 && charCode <= 122) &&
-      charCode !== 32
-    ) {
+    if (!/^[a-zA-ZáéíóúÁÉÍÓÚüÜñÑ ]$/.test(event.key)) {
       event.preventDefault();
     }
+  }
+
+  private formatearFecha(fecha: Date): string {
+    const mes = String(fecha.getMonth() + 1).padStart(2, '0');
+    const dia = String(fecha.getDate()).padStart(2, '0');
+    return `${fecha.getFullYear()}-${mes}-${dia}`;
   }
 }
