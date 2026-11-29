@@ -8,6 +8,8 @@ import { HttpClient, provideHttpClient, withFetch } from '@angular/common/http';
 //Agregamos el masking para los inputs de los formularios
 import { provideNgxMask } from 'ngx-mask';
 
+
+
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),

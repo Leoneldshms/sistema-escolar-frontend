@@ -5,19 +5,25 @@ import { ErrorsService } from './tools/errors-service';
 import { ValidatorService } from './tools/validator-service';
 import { DatosAdministrador } from '../interfaces/usuarios.interfaces';
 import { Observable } from 'rxjs';
-import { environment } from '../../environments/environment';
 
 @Injectable({
   providedIn: 'root',
 })
 export class AdministradoresService {
-  //Inyectar los servicios para validaciones y errores
-  private http = inject(HttpClient);
   private authService = inject(AuthService);
   private validatorService = inject(ValidatorService);
   private errorService = inject(ErrorsService);
 
-  // Método para los headers de autenticación que sirven para enviar el token de sesión en las solicitudes HTTP
+  // URL exacta de tu API para registrar administradores
+  private apiUrl = 'http://127.0.0.1:8000/api/v1/admin/registrar/';
+
+  constructor(private http: HttpClient) {}
+
+  // Método único para registrar administrador (con headers por si tu backend pide token)
+  public registrarAdmin(data: DatosAdministrador): Observable<any> {
+    return this.http.post<any>(this.apiUrl, data, { headers: this.getAuthHeaders() });
+  }
+
   private getAuthHeaders(): HttpHeaders {
     const token = this.authService.getSessionToken();
     return token
@@ -25,7 +31,6 @@ export class AdministradoresService {
       : new HttpHeaders({ 'Content-Type': 'application/json' });
   }
 
-  //Método para definir el esquema de validación para los datos del administrador
   public esquemaAdmin(): DatosAdministrador {
     return {
       rol: '',
@@ -42,12 +47,9 @@ export class AdministradoresService {
     };
   }
 
-  public validarAdmin(data: DatosAdministrador, editar: boolean){
-
-    // Lógica de validación para los datos del administrador
+  public validarAdmin(data: DatosAdministrador, editar: boolean) {
     const error: any = {};
 
-    //Validaciones
     if(!this.validatorService.required(data["clave_admin"])){
       error["clave_admin"] = this.errorService.required;
     }
@@ -90,7 +92,7 @@ export class AdministradoresService {
       error["edad"] = this.errorService.required;
     }else if(!this.validatorService.numeric(data["edad"])){
       error["edad"] = "El formato es solo números";
-    }else if(data["edad"]<18){
+    }else if(data["edad"] < 18){
       error["edad"] = "La edad debe ser mayor o igual a 18";
     }
 
@@ -102,15 +104,6 @@ export class AdministradoresService {
       error["ocupacion"] = this.errorService.required;
     }
 
-    //Return JSON con los errores encontrados, si no hay errores el JSON estará vacío
     return error;
   }
-
-  // Método para registrar un nuevo administrador en la base de datos
-  // Creamos la función con la endpint de la API y el método POST para enviar los datos del administrador al backend
-  public registrarAdmin(data: DatosAdministrador): Observable <any> {
-    // Llamada al endpoint de la API directamente en el return para registrar un nuevo administrador
-    return this.http.post<any>(`${environment.url_api}/admin/`, data, { headers: this.getAuthHeaders() });
-  }
-
 }

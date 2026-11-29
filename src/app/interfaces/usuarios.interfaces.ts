@@ -19,6 +19,7 @@ export interface DatosAdministrador {
 }
 // Interfaz datos de usuario de maestro
 export interface DatosMaestro {
+  password: string;
   id: number;
   id_trabajador: number;
   first_name: string;
@@ -29,10 +30,12 @@ export interface DatosMaestro {
   rfc: string;
   cubiculo: string;
   area_investigacion: number;
+  materias: string;
 }
 
 // Interfaz datos de usuario de alumno
 export interface DatosAlumno {
+  password: string;
   id: number;
   matricula: number;
   first_name: string;

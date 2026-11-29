@@ -2,7 +2,6 @@ import { Component, inject, Input, OnInit } from '@angular/core';
 import { SHARED_IMPORTS } from '../../shared/shared.imports';
 import { Location } from '@angular/common';
 import { AdministradoresService } from '../../services/administradores-service';
-//Importar la interfaz de datos del administrador
 import { DatosAdministrador } from '../../interfaces/usuarios.interfaces';
 import { NotificationService } from '../../services/tools/notification-service';
 
@@ -18,21 +17,15 @@ export class RegistroAdmin implements OnInit {
   @Input() rol: string = '';
   @Input() datos_user: DatosAdministrador = {} as DatosAdministrador;
 
-  //Inyectar el servicio Location para poder regresar a la página anterior
   private location = inject(Location);
-  //Inyectar el servicio de administradores para poder registrar y actualizar los datos del administrador
   private administradoresService = inject(AdministradoresService);
-  //Inyectar el servicio de notificaciones para mostrar mensajes al usuario
   private notificationService = inject(NotificationService);
 
-
-  //Declarar las variables para el formulario de registro
   public admin: any = {};
   public errors: any = {};
   public editar: boolean = false;
   public idUser: number = 0;
 
-  //Variables para el campo de contraseña
   public hide_1: boolean = false;
   public hide_2: boolean = false;
   public inputType_1: string = 'password';
@@ -41,7 +34,6 @@ export class RegistroAdmin implements OnInit {
   constructor() { }
 
   ngOnInit(): void {
-    //Si el rol es administrador, se inicializa el objeto admin con los datos del usuario
     this.admin = this.administradoresService.esquemaAdmin();
     console.log('Datos del administrador:', this.admin);
   }
@@ -71,18 +63,15 @@ export class RegistroAdmin implements OnInit {
   }
 
   public registrar(){
-    // Lógica para validar si el usuario administrador trae datos o no en los campos del formulario
     this.errors = {};
     this.errors = this.administradoresService.validarAdmin(this.admin, this.editar);
 
     console.log('Errores de validación:', this.errors);
 
-    // Si hay errores de validación, no se procede con el registro o actualización
     if (Object.keys(this.errors).length > 0) {
       return;
     }
 
-    //Validar que las contraseñas coincidan
     if (this.admin.password !== this.admin.confirmar_password) {
       this.errors['confirmar_password'] = 'Las contraseñas no coinciden';
       this.notificationService.error('Las contraseñas no coinciden');
@@ -91,18 +80,17 @@ export class RegistroAdmin implements OnInit {
       return;
     }
 
-    //Lógica para registrar o actualizar los datos del administrador
-    this.administradoresService.registrarAdmin(this.admin).subscribe(
-      (response) => {
-        //Dentro del response se puede obtener el mensaje de éxito o error del backend, así como los datos del administrador registrado
+    this.administradoresService.registrarAdmin(this.admin).subscribe({
+      next: (response) => {
         console.log('Respuesta del backend:', response);
         this.notificationService.success('Administrador registrado correctamente');
         this.regresar();
-      }, (error) => {
+      },
+      error: (error) => {
         console.error('Error al registrar el administrador:', error);
         this.notificationService.error('Error al registrar el administrador');
       }
-    )
+    });
   }
 
   public actualizar(){
