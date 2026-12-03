@@ -2,7 +2,12 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
-import { ErroresFormulario, MaestroApi, RegistroMaestro } from '../interfaces/usuarios.interfaces';
+import {
+  ErroresFormulario,
+  MaestroApi,
+  ParamsListado,
+  RegistroMaestro,
+} from '../interfaces/usuarios.interfaces';
 import { ErrorsService } from './tools/errors-service';
 import { ValidatorService } from './tools/validator-service';
 
@@ -104,7 +109,7 @@ export class MaestrosService {
     return this.http.post<unknown>(`${environment.url_api}/maestros/`, data);
   }
 
-  public obtenerListaMaestros(): Observable<MaestroApi[]> {
-    return this.http.get<MaestroApi[]>(`${environment.url_api}/lista-maestros/`);
+  public obtenerListaMaestros(params: ParamsListado = {}): Observable<MaestroApi[]> {
+    return this.http.get<MaestroApi[]>(`${environment.url_api}/lista-maestros/`, { params });
   }
 }

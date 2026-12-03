@@ -1,0 +1,59 @@
+<form class="filtros-listado row g-3 align-items-end" [formGroup]="formulario">
+  <div class="col-12 col-md-4">
+    <label class="form-label" for="busqueda-listado">Buscar</label>
+    <input
+      id="busqueda-listado"
+      class="form-control"
+      type="search"
+      formControlName="search"
+      [placeholder]="placeholderBusqueda"
+    />
+  </div>
+
+  @if (filtroExtraParam && filtroExtraLabel) {
+    <div class="col-12 col-md-3">
+      <label class="form-label" for="filtro-extra-listado">{{ filtroExtraLabel }}</label>
+      <input
+        id="filtro-extra-listado"
+        class="form-control"
+        type="search"
+        formControlName="filtroExtra"
+        [placeholder]="filtroExtraLabel"
+      />
+    </div>
+  }
+
+  @if (mostrarEdad) {
+    <div class="col-6 col-md-2">
+      <label class="form-label" for="edad-min-listado">Edad mínima</label>
+      <input
+        id="edad-min-listado"
+        class="form-control"
+        type="number"
+        inputmode="numeric"
+        formControlName="edad_min"
+      />
+    </div>
+    <div class="col-6 col-md-2">
+      <label class="form-label" for="edad-max-listado">Edad máxima</label>
+      <input
+        id="edad-max-listado"
+        class="form-control"
+        type="number"
+        inputmode="numeric"
+        formControlName="edad_max"
+      />
+    </div>
+  }
+
+  <div class="col-12 col-md-auto">
+    <button
+      type="button"
+      class="btn btn-outline-secondary"
+      [disabled]="!hayFiltros"
+      (click)="limpiar()"
+    >
+      Limpiar filtros
+    </button>
+  </div>
+</form>

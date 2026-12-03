@@ -151,4 +151,6 @@ export interface DatosAlumno {
   ocupacion: string;
 }
 
+export type ParamsListado = Record<string, string | number>;
+
 

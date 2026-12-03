@@ -1,17 +1,21 @@
-import { Component, inject, OnInit, ViewChild } from '@angular/core';
+import { Component, DestroyRef, inject, OnInit, ViewChild } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatPaginator } from '@angular/material/paginator';
+import { Sort } from '@angular/material/sort';
 import { MatTableDataSource } from '@angular/material/table';
 import { Router } from '@angular/router';
+import { catchError, of, Subject, switchMap, tap } from 'rxjs';
 import { SHARED_IMPORTS } from '../../shared/shared.imports';
 import { PageHeader } from '../../partials/page-header/page-header';
+import { FiltrosListado } from '../../partials/filtros-listado/filtros-listado';
 import { AuthService } from '../../services/auth-service';
 import { AlumnosService } from '../../services/alumnos-service';
 import { NotificationService } from '../../services/tools/notification-service';
-import { AlumnoApi } from '../../interfaces/usuarios.interfaces';
+import { AlumnoApi, ParamsListado } from '../../interfaces/usuarios.interfaces';
 
 @Component({
   selector: 'app-alumnos-screen',
-  imports: [...SHARED_IMPORTS, PageHeader],
+  imports: [...SHARED_IMPORTS, PageHeader, FiltrosListado],
   templateUrl: './alumnos-screen.html',
   styleUrl: './alumnos-screen.scss',
 })
@@ -20,10 +24,14 @@ export class AlumnosScreen implements OnInit {
   private alumnosService = inject(AlumnosService);
   private notificationService = inject(NotificationService);
   private router = inject(Router);
+  private destroyRef = inject(DestroyRef);
 
   public name_user: string = '';
   public rol: string = '';
   public cargando: boolean = false;
+  public filtros: ParamsListado = {};
+  public orden: Sort = { active: '', direction: '' };
+  private consulta$ = new Subject<void>();
 
   public displayedColumns: string[] = [
     'matricula',
@@ -51,21 +59,52 @@ export class AlumnosScreen implements OnInit {
   ngOnInit(): void {
     this.name_user = this.authService.getUserCompleteName();
     this.rol = this.authService.getUserRole();
+    this.consulta$
+      .pipe(
+        tap(() => (this.cargando = true)),
+        switchMap(() =>
+          this.alumnosService.obtenerListaAlumnos(this.armarParams()).pipe(
+            tap((response) => {
+              this.dataSource.data = response;
+              this.dataSource.paginator?.firstPage();
+            }),
+            catchError(() => {
+              this.notificationService.error('No se pudo obtener la lista de alumnos');
+              return of(null);
+            })
+          )
+        ),
+        takeUntilDestroyed(this.destroyRef)
+      )
+      .subscribe(() => (this.cargando = false));
     this.obtenerAlumnos();
   }
 
   public obtenerAlumnos(): void {
-    this.cargando = true;
-    this.alumnosService.obtenerListaAlumnos().subscribe({
-      next: (response) => {
-        this.dataSource.data = response;
-        this.cargando = false;
-      },
-      error: () => {
-        this.cargando = false;
-        this.notificationService.error('No se pudo obtener la lista de alumnos');
-      }
-    });
+    this.consulta$.next();
+  }
+
+  public aplicarFiltros(filtros: ParamsListado): void {
+    this.filtros = filtros;
+    this.obtenerAlumnos();
+  }
+
+  public cambiarOrden(sort: Sort): void {
+    this.orden = sort;
+    this.obtenerAlumnos();
+  }
+
+  public get hayFiltros(): boolean {
+    return Object.keys(this.filtros).length > 0;
+  }
+
+  private armarParams(): ParamsListado {
+    const params: ParamsListado = { ...this.filtros };
+    if (this.orden.active && this.orden.direction) {
+      params['ordering'] =
+        this.orden.direction === 'desc' ? `-${this.orden.active}` : this.orden.active;
+    }
+    return params;
   }
 
   // idAlumno identifica el registro; idUsuario es la cuenta asociada, que es la que se guarda en la sesión

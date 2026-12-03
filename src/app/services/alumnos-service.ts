@@ -2,7 +2,12 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
-import { AlumnoApi, ErroresFormulario, RegistroAlumno } from '../interfaces/usuarios.interfaces';
+import {
+  AlumnoApi,
+  ErroresFormulario,
+  ParamsListado,
+  RegistroAlumno,
+} from '../interfaces/usuarios.interfaces';
 import { ErrorsService } from './tools/errors-service';
 import { ValidatorService } from './tools/validator-service';
 
@@ -110,7 +115,7 @@ export class AlumnosService {
     return this.http.post<unknown>(`${environment.url_api}/alumnos/`, data);
   }
 
-  public obtenerListaAlumnos(): Observable<AlumnoApi[]> {
-    return this.http.get<AlumnoApi[]>(`${environment.url_api}/lista-alumnos/`);
+  public obtenerListaAlumnos(params: ParamsListado = {}): Observable<AlumnoApi[]> {
+    return this.http.get<AlumnoApi[]>(`${environment.url_api}/lista-alumnos/`, { params });
   }
 }

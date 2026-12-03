@@ -2,7 +2,12 @@ import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
-import { AdministradorApi, DatosAdministrador, ErroresFormulario } from '../interfaces/usuarios.interfaces';
+import {
+  AdministradorApi,
+  DatosAdministrador,
+  ErroresFormulario,
+  ParamsListado,
+} from '../interfaces/usuarios.interfaces';
 import { ErrorsService } from './tools/errors-service';
 import { ValidatorService } from './tools/validator-service';
 
@@ -96,7 +101,7 @@ export class AdministradoresService {
     return this.http.post<unknown>(`${environment.url_api}/admin/`, data);
   }
 
-  public obtenerListaAdmins(): Observable<AdministradorApi[]> {
-    return this.http.get<AdministradorApi[]>(`${environment.url_api}/lista-admins/`);
+  public obtenerListaAdmins(params: ParamsListado = {}): Observable<AdministradorApi[]> {
+    return this.http.get<AdministradorApi[]>(`${environment.url_api}/lista-admins/`, { params });
   }
 }
