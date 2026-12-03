@@ -90,6 +90,7 @@ export interface RegistroAlumno {
 
 // Modelo del formulario de registro de maestros
 export interface RegistroMaestro {
+  id?: number;
   rol: string;
   id_trabajador: string;
   first_name: string;
@@ -105,8 +106,12 @@ export interface RegistroMaestro {
   materias_array: string[];
 }
 
+// Maestro tal como se envía al backend: la fecha de nacimiento viaja como texto YYYY-MM-DD
+export type DatosEnvioMaestro = Omit<RegistroMaestro, 'fecha_nacimiento'> & { fecha_nacimiento: string };
+
 //Interfaz datos de usuario de administrador
 export interface DatosAdministrador {
+  id?: number;
   rol: string;
   clave_admin: string;
   first_name: string;
@@ -154,3 +159,21 @@ export interface DatosAlumno {
 export type ParamsListado = Record<string, string | number>;
 
 
+
+// Elemento de una gráfica: etiqueta (eje X o sector) y su total
+export interface DatoGrafica {
+  etiqueta: string;
+  total: number;
+}
+
+// Respuesta de /estadisticas/ con los datos agregados de las gráficas
+export interface EstadisticasApi {
+  usuarios_por_rol: {
+    administradores: number;
+    maestros: number;
+    alumnos: number;
+  };
+  materias_mas_impartidas: DatoGrafica[];
+  maestros_por_area: DatoGrafica[];
+  alumnos_por_edad: DatoGrafica[];
+}

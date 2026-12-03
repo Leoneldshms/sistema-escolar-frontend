@@ -2,12 +2,17 @@ import { Component, DestroyRef, inject, OnInit, ViewChild } from '@angular/core'
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatPaginator } from '@angular/material/paginator';
 import { Sort } from '@angular/material/sort';
+import { MatDialog } from '@angular/material/dialog';
 import { MatTableDataSource } from '@angular/material/table';
 import { Router } from '@angular/router';
 import { catchError, of, Subject, switchMap, tap } from 'rxjs';
 import { SHARED_IMPORTS } from '../../shared/shared.imports';
 import { PageHeader } from '../../partials/page-header/page-header';
 import { FiltrosListado } from '../../partials/filtros-listado/filtros-listado';
+import {
+  DatosModalEliminar,
+  EliminarUsuarioModal,
+} from '../../modals/eliminar-usuario-modal/eliminar-usuario-modal';
 import { AuthService } from '../../services/auth-service';
 import { MaestrosService } from '../../services/maestros-service';
 import { NotificationService } from '../../services/tools/notification-service';
@@ -25,6 +30,7 @@ export class MaestrosScreen implements OnInit {
   private notificationService = inject(NotificationService);
   private router = inject(Router);
   private destroyRef = inject(DestroyRef);
+  private dialog = inject(MatDialog);
 
   public name_user: string = '';
   public rol: string = '';
@@ -43,12 +49,11 @@ export class MaestrosScreen implements OnInit {
     'cubiculo',
     'area_investigacion',
     'editar',
-    'eliminar'
+    'eliminar',
   ];
 
   public dataSource = new MatTableDataSource<MaestroApi>([]);
 
-  // La tabla está dentro de un @if, por eso el paginador se asigna cuando aparece en la vista
   @ViewChild(MatPaginator) set paginator(paginator: MatPaginator | undefined) {
     if (paginator) {
       this.dataSource.paginator = paginator;
@@ -58,6 +63,7 @@ export class MaestrosScreen implements OnInit {
   ngOnInit(): void {
     this.name_user = this.authService.getUserCompleteName();
     this.rol = this.authService.getUserRole();
+
     this.consulta$
       .pipe(
         tap(() => (this.cargando = true)),
@@ -76,6 +82,7 @@ export class MaestrosScreen implements OnInit {
         takeUntilDestroyed(this.destroyRef)
       )
       .subscribe(() => (this.cargando = false));
+
     this.obtenerMaestros();
   }
 
@@ -106,19 +113,46 @@ export class MaestrosScreen implements OnInit {
     return params;
   }
 
-  // idMaestro identifica el registro; idUsuario es la cuenta asociada, que es la que se guarda en la sesión
   public goEditar(idMaestro: number, idUsuario: number): void {
     const userId = Number(this.authService.getUserId());
 
     if (this.rol === 'administrador' || (this.rol === 'maestro' && userId === idUsuario)) {
-      // La ruta de edición se habilitará cuando se implemente la actualización
       this.router.navigate(['registro-usuarios', 'maestro', idMaestro]);
     } else {
       this.notificationService.error('No tienes permisos para editar este maestro');
     }
   }
 
-  public delete(idMaestro: number, idUsuario: number): void {
-    // Pendiente: confirmar y llamar al servicio de eliminación
+  public delete(idMaestro: number, idUsuario: number, nombre: string): void {
+    const esPropioRegistro = idUsuario === Number(this.authService.getUserId());
+    if (this.rol !== 'administrador' && !(this.rol === 'maestro' && esPropioRegistro)) {
+      this.notificationService.error('No tienes permisos para eliminar este maestro');
+      return;
+    }
+
+    this.dialog
+      .open<EliminarUsuarioModal, DatosModalEliminar, boolean>(EliminarUsuarioModal, {
+        data: { id: idMaestro, rol: 'maestro', nombre },
+        panelClass: 'modal-eliminar',
+        width: '420px',
+        maxWidth: '92vw',
+        autoFocus: 'dialog',
+      })
+      .afterClosed()
+      .subscribe((eliminado) => {
+        if (!eliminado) {
+          return;
+        }
+
+        if (esPropioRegistro) {
+          this.authService.destroyUser();
+          this.notificationService.success('Tu cuenta fue eliminada correctamente');
+          this.router.navigate(['/login']);
+          return;
+        }
+
+        this.notificationService.success('Maestro eliminado correctamente');
+        this.obtenerMaestros();
+      });
   }
 }

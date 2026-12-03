@@ -1,33 +1,51 @@
 import { Location } from '@angular/common';
 import { Component, inject, Input, OnInit } from '@angular/core';
-import { provideNativeDateAdapter } from '@angular/material/core';
-import { MaestroApi, ErroresFormulario, RegistroMaestro } from '../../interfaces/usuarios.interfaces';
+import {
+  DateAdapter,
+  MAT_DATE_LOCALE,
+  provideNativeDateAdapter,
+} from '@angular/material/core';
+import { SHARED_IMPORTS } from '../../shared/shared.imports';
+import {
+  DatosEnvioMaestro,
+  ErroresFormulario,
+  MaestroApi,
+  RegistroMaestro,
+} from '../../interfaces/usuarios.interfaces';
 import { MaestrosService } from '../../services/maestros-service';
+import { AuthService } from '../../services/auth-service';
 import { NotificationService } from '../../services/tools/notification-service';
 import { mensajeError } from '../../shared/mensaje-error';
-import { SHARED_IMPORTS } from '../../shared/shared.imports';
+import { AdaptadorFechaEs, FORMATOS_FECHA_ES } from '../../shared/adaptador-fecha-es';
+import { formatearFecha, soloLetras } from '../../shared/utils-formulario';
 
 @Component({
   selector: 'app-registro-maestros',
   imports: [...SHARED_IMPORTS],
-  providers: [provideNativeDateAdapter()],
+  providers: [
+    provideNativeDateAdapter(FORMATOS_FECHA_ES),
+    { provide: DateAdapter, useClass: AdaptadorFechaEs },
+    { provide: MAT_DATE_LOCALE, useValue: 'es-MX' },
+  ],
   templateUrl: './registro-maestros.html',
   styleUrl: './registro-maestros.scss',
 })
 export class RegistroMaestros implements OnInit {
-  @Input() rol = '';
-  @Input() datos_user: MaestroApi = {} as MaestroApi;
+  @Input() rol: string = '';
+  @Input() editar: boolean = false;
+  @Input() idUser: number = 0;
 
   private location = inject(Location);
   private maestrosService = inject(MaestrosService);
+  private authService = inject(AuthService);
   private notificationService = inject(NotificationService);
 
   public maestro: RegistroMaestro = this.maestrosService.esquemaMaestro();
   public errors: ErroresFormulario = {};
-  public editar = false;
-  public enviando = false;
-  public hide_1 = false;
-  public hide_2 = false;
+  public enviando: boolean = false;
+  public cargando: boolean = false;
+  public hide_1: boolean = false;
+  public hide_2: boolean = false;
   public inputType_1: 'password' | 'text' = 'password';
   public inputType_2: 'password' | 'text' = 'password';
   public maxDate = new Date();
@@ -53,8 +71,13 @@ export class RegistroMaestros implements OnInit {
     'Administración de S.O.',
   ];
 
+  public soloLetras = soloLetras;
+
   ngOnInit(): void {
     this.maestro.rol = this.rol || 'maestro';
+    if (this.editar) {
+      this.cargarMaestro();
+    }
   }
 
   public regresar(): void {
@@ -72,20 +95,13 @@ export class RegistroMaestros implements OnInit {
   }
 
   public registrar(): void {
-    this.errors = this.maestrosService.validarMaestro(this.maestro, this.editar);
-
+    this.errors = this.maestrosService.validarMaestro(this.maestro, false);
     if (Object.keys(this.errors).length > 0) {
       return;
     }
 
-    const data = {
-      ...this.maestro,
-      rol: this.rol || 'maestro',
-      fecha_nacimiento: this.formatearFecha(this.maestro.fecha_nacimiento as Date),
-    };
-
     this.enviando = true;
-    this.maestrosService.registrarMaestro(data).subscribe({
+    this.maestrosService.registrarMaestro(this.datosEnvio()).subscribe({
       next: () => {
         this.enviando = false;
         this.notificationService.success('Maestro registrado correctamente');
@@ -98,7 +114,28 @@ export class RegistroMaestros implements OnInit {
     });
   }
 
-  public actualizar(): void {}
+  public actualizar(): void {
+    this.errors = this.maestrosService.validarMaestro(this.maestro, true);
+    if (Object.keys(this.errors).length > 0) {
+      return;
+    }
+
+    this.enviando = true;
+    this.maestrosService.actualizarMaestro(this.datosEnvio()).subscribe({
+      next: () => {
+        this.enviando = false;
+        if (this.maestro.email === this.authService.getUserEmail()) {
+          this.authService.actualizarNombreSesion(this.maestro.first_name, this.maestro.last_name);
+        }
+        this.notificationService.success('Maestro actualizado correctamente');
+        this.regresar();
+      },
+      error: (error) => {
+        this.enviando = false;
+        this.notificationService.error(mensajeError(error, 'Error al actualizar el maestro'));
+      },
+    });
+  }
 
   public checkboxChange(event: { checked: boolean }, materia: string): void {
     if (event.checked) {
@@ -111,18 +148,37 @@ export class RegistroMaestros implements OnInit {
   }
 
   public revisarSeleccion(materia: string): boolean {
-    return this.maestro.materias_array.includes(materia);
+    return this.maestro.materias_array?.includes(materia) ?? false;
   }
 
-  public soloLetras(event: KeyboardEvent): void {
-    if (!/^[a-zA-ZáéíóúÁÉÍÓÚüÜñÑ ]$/.test(event.key)) {
-      event.preventDefault();
-    }
+  private cargarMaestro(): void {
+    this.cargando = true;
+    this.maestrosService.obtenerMaestroPorID(this.idUser).subscribe({
+      next: (response: MaestroApi) => {
+        this.cargando = false;
+        if (this.authService.isTeacher() && response.user.id !== Number(this.authService.getUserId())) {
+          this.notificationService.error('No tienes permisos para editar este maestro');
+          this.regresar();
+          return;
+        }
+
+        this.maestro = this.maestrosService.maestroAFormulario(response);
+      },
+      error: (error) => {
+        this.cargando = false;
+        this.notificationService.error(
+          mensajeError(error, 'No se pudieron obtener los datos del maestro')
+        );
+        this.regresar();
+      },
+    });
   }
 
-  private formatearFecha(fecha: Date): string {
-    const mes = String(fecha.getMonth() + 1).padStart(2, '0');
-    const dia = String(fecha.getDate()).padStart(2, '0');
-    return `${fecha.getFullYear()}-${mes}-${dia}`;
+  private datosEnvio(): DatosEnvioMaestro {
+    return {
+      ...this.maestro,
+      rol: this.rol || 'maestro',
+      fecha_nacimiento: formatearFecha(this.maestro.fecha_nacimiento as Date),
+    };
   }
 }

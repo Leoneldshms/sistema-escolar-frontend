@@ -44,12 +44,11 @@ export class AlumnosScreen implements OnInit {
     'telefono',
     'ocupacion',
     'editar',
-    'eliminar'
+    'eliminar',
   ];
 
   public dataSource = new MatTableDataSource<AlumnoApi>([]);
 
-  // La tabla está dentro de un @if, por eso el paginador se asigna cuando aparece en la vista
   @ViewChild(MatPaginator) set paginator(paginator: MatPaginator | undefined) {
     if (paginator) {
       this.dataSource.paginator = paginator;
@@ -59,6 +58,7 @@ export class AlumnosScreen implements OnInit {
   ngOnInit(): void {
     this.name_user = this.authService.getUserCompleteName();
     this.rol = this.authService.getUserRole();
+
     this.consulta$
       .pipe(
         tap(() => (this.cargando = true)),
@@ -77,6 +77,7 @@ export class AlumnosScreen implements OnInit {
         takeUntilDestroyed(this.destroyRef)
       )
       .subscribe(() => (this.cargando = false));
+
     this.obtenerAlumnos();
   }
 
@@ -107,19 +108,17 @@ export class AlumnosScreen implements OnInit {
     return params;
   }
 
-  // idAlumno identifica el registro; idUsuario es la cuenta asociada, que es la que se guarda en la sesión
   public goEditar(idAlumno: number, idUsuario: number): void {
     const userId = Number(this.authService.getUserId());
 
     if (this.rol === 'administrador' || (this.rol === 'alumno' && userId === idUsuario)) {
-      // La ruta de edición se habilitará cuando se implemente la actualización
       this.router.navigate(['registro-usuarios', 'alumno', idAlumno]);
     } else {
       this.notificationService.error('No tienes permisos para editar este alumno');
     }
   }
 
-  public delete(idAlumno: number, idUsuario: number): void {
-    // Pendiente: confirmar y llamar al servicio de eliminación
+  public delete(_idAlumno: number, _idUsuario: number): void {
+    this.notificationService.error('La eliminación de alumnos aún no está disponible');
   }
 }

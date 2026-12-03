@@ -3,11 +3,13 @@ import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 import {
+  DatosEnvioMaestro,
   ErroresFormulario,
   MaestroApi,
   ParamsListado,
   RegistroMaestro,
 } from '../interfaces/usuarios.interfaces';
+import { parsearFecha } from '../shared/utils-formulario';
 import { ErrorsService } from './tools/errors-service';
 import { ValidatorService } from './tools/validator-service';
 
@@ -98,18 +100,50 @@ export class MaestrosService {
       error.area_investigacion = this.errorService.required;
     }
 
-    if (data.materias_array.length === 0) {
+    if (!Array.isArray(data.materias_array) || data.materias_array.length === 0) {
       error.materias_array = 'Debes seleccionar materias para poder registrarte';
     }
 
     return error;
   }
 
-  public registrarMaestro(data: Omit<RegistroMaestro, 'fecha_nacimiento'> & { fecha_nacimiento: string }): Observable<unknown> {
+  public registrarMaestro(data: DatosEnvioMaestro): Observable<unknown> {
     return this.http.post<unknown>(`${environment.url_api}/maestros/`, data);
   }
 
   public obtenerListaMaestros(params: ParamsListado = {}): Observable<MaestroApi[]> {
     return this.http.get<MaestroApi[]>(`${environment.url_api}/lista-maestros/`, { params });
+  }
+
+  public obtenerMaestroPorID(id: number): Observable<MaestroApi> {
+    return this.http.get<MaestroApi>(`${environment.url_api}/maestros/`, { params: { id } });
+  }
+
+  public maestroAFormulario(maestro: MaestroApi): RegistroMaestro {
+    return {
+      id: maestro.id,
+      rol: 'maestro',
+      id_trabajador: maestro.id_trabajador,
+      first_name: maestro.user.first_name,
+      last_name: maestro.user.last_name,
+      email: maestro.user.email,
+      password: '',
+      confirmar_password: '',
+      fecha_nacimiento: parsearFecha(maestro.fecha_nacimiento),
+      telefono: maestro.telefono,
+      rfc: maestro.rfc,
+      cubiculo: maestro.cubiculo,
+      area_investigacion: maestro.area_investigacion,
+      materias_array: [...(maestro.materias_array ?? [])],
+    };
+  }
+
+  public actualizarMaestro(data: DatosEnvioMaestro): Observable<unknown> {
+    const { password, confirmar_password, ...datos } = data;
+    return this.http.put<unknown>(`${environment.url_api}/maestros/`, datos);
+  }
+
+  public eliminarMaestro(id: number): Observable<unknown> {
+    return this.http.delete<unknown>(`${environment.url_api}/maestros/`, { params: { id } });
   }
 }

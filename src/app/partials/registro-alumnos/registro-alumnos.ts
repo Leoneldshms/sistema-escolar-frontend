@@ -1,21 +1,36 @@
 import { Location } from '@angular/common';
 import { Component, inject, Input, OnInit } from '@angular/core';
-import { provideNativeDateAdapter } from '@angular/material/core';
-import { AlumnoApi, ErroresFormulario, RegistroAlumno } from '../../interfaces/usuarios.interfaces';
+import {
+  DateAdapter,
+  MAT_DATE_LOCALE,
+  provideNativeDateAdapter,
+} from '@angular/material/core';
+import { MatDatepickerInputEvent } from '@angular/material/datepicker';
+import {
+  AlumnoApi,
+  ErroresFormulario,
+  RegistroAlumno,
+} from '../../interfaces/usuarios.interfaces';
 import { AlumnosService } from '../../services/alumnos-service';
 import { NotificationService } from '../../services/tools/notification-service';
 import { mensajeError } from '../../shared/mensaje-error';
+import { AdaptadorFechaEs, FORMATOS_FECHA_ES } from '../../shared/adaptador-fecha-es';
+import { formatearFecha, soloLetras } from '../../shared/utils-formulario';
 import { SHARED_IMPORTS } from '../../shared/shared.imports';
 
 @Component({
   selector: 'app-registro-alumnos',
   imports: [...SHARED_IMPORTS],
-  providers: [provideNativeDateAdapter()],
+  providers: [
+    provideNativeDateAdapter(FORMATOS_FECHA_ES),
+    { provide: DateAdapter, useClass: AdaptadorFechaEs },
+    { provide: MAT_DATE_LOCALE, useValue: 'es-MX' },
+  ],
   templateUrl: './registro-alumnos.html',
   styleUrl: './registro-alumnos.scss',
 })
 export class RegistroAlumnos implements OnInit {
-  @Input() rol = '';
+  @Input() rol: string = '';
   @Input() datos_user: AlumnoApi = {} as AlumnoApi;
 
   private location = inject(Location);
@@ -24,13 +39,15 @@ export class RegistroAlumnos implements OnInit {
 
   public alumno: RegistroAlumno = this.alumnosService.esquemaAlumno();
   public errors: ErroresFormulario = {};
-  public editar = false;
-  public enviando = false;
-  public hide_1 = false;
-  public hide_2 = false;
+  public editar: boolean = false;
+  public enviando: boolean = false;
+  public hide_1: boolean = false;
+  public hide_2: boolean = false;
   public inputType_1: 'password' | 'text' = 'password';
   public inputType_2: 'password' | 'text' = 'password';
   public maxDate = new Date();
+  public fechaVisual: Date | null = null;
+  public soloLetras = soloLetras;
 
   ngOnInit(): void {
     this.alumno.rol = this.rol || 'alumno';
@@ -52,7 +69,6 @@ export class RegistroAlumnos implements OnInit {
 
   public registrar(): void {
     this.errors = this.alumnosService.validarAlumno(this.alumno, this.editar);
-
     if (Object.keys(this.errors).length > 0) {
       return;
     }
@@ -60,7 +76,7 @@ export class RegistroAlumnos implements OnInit {
     const data = {
       ...this.alumno,
       rol: this.rol || 'alumno',
-      fecha_nacimiento: this.formatearFecha(this.alumno.fecha_nacimiento as Date),
+      fecha_nacimiento: formatearFecha(this.alumno.fecha_nacimiento as Date),
     };
 
     this.enviando = true;
@@ -79,15 +95,7 @@ export class RegistroAlumnos implements OnInit {
 
   public actualizar(): void {}
 
-  public soloLetras(event: KeyboardEvent): void {
-    if (!/^[a-zA-ZáéíóúÁÉÍÓÚüÜñÑ ]$/.test(event.key)) {
-      event.preventDefault();
-    }
-  }
-
-  private formatearFecha(fecha: Date): string {
-    const mes = String(fecha.getMonth() + 1).padStart(2, '0');
-    const dia = String(fecha.getDate()).padStart(2, '0');
-    return `${fecha.getFullYear()}-${mes}-${dia}`;
+  public changeFecha(event: MatDatepickerInputEvent<Date>): void {
+    this.alumno.fecha_nacimiento = event.value;
   }
 }

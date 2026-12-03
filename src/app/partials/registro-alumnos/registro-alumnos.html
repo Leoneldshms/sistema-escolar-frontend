@@ -101,8 +101,11 @@
           matInput
           [matDatepicker]="picker"
           [max]="maxDate"
-          [(ngModel)]="alumno.fecha_nacimiento"
-          placeholder="Agregar fecha"
+          [(ngModel)]="fechaVisual"
+          (focus)="picker.open()"
+          placeholder="DD/MM/AAAA"
+          (dateChange)="changeFecha($event)"
+          type="text"
         />
         <mat-datepicker-toggle matSuffix [for]="picker"></mat-datepicker-toggle>
         <mat-datepicker #picker></mat-datepicker>
@@ -121,7 +124,7 @@
           placeholder="Escribe CURP"
           style="text-transform: uppercase"
         />
-        <mat-hint align="end">{{ alumno.curp.length }}/18</mat-hint>
+        <mat-hint align="end">{{ alumno.curp.length || 0 }}/18</mat-hint>
       </mat-form-field>
       @if (errors.curp) {
         <div class="invalid-feedback">{{ errors.curp }}</div>
@@ -137,7 +140,7 @@
           placeholder="Escribe RFC"
           style="text-transform: uppercase"
         />
-        <mat-hint align="end">{{ alumno.rfc.length }}/13</mat-hint>
+        <mat-hint align="end">{{ alumno.rfc.length || 0 }}/13</mat-hint>
       </mat-form-field>
       @if (errors.rfc) {
         <div class="invalid-feedback">{{ errors.rfc }}</div>

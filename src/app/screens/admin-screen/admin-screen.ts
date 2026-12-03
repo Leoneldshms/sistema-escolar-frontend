@@ -2,12 +2,17 @@ import { Component, DestroyRef, inject, OnInit, ViewChild } from '@angular/core'
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatPaginator } from '@angular/material/paginator';
 import { Sort } from '@angular/material/sort';
+import { MatDialog } from '@angular/material/dialog';
 import { MatTableDataSource } from '@angular/material/table';
 import { Router } from '@angular/router';
 import { catchError, of, Subject, switchMap, tap } from 'rxjs';
 import { SHARED_IMPORTS } from '../../shared/shared.imports';
 import { PageHeader } from '../../partials/page-header/page-header';
 import { FiltrosListado } from '../../partials/filtros-listado/filtros-listado';
+import {
+  DatosModalEliminar,
+  EliminarUsuarioModal,
+} from '../../modals/eliminar-usuario-modal/eliminar-usuario-modal';
 import { AuthService } from '../../services/auth-service';
 import { AdministradoresService } from '../../services/administradores-service';
 import { NotificationService } from '../../services/tools/notification-service';
@@ -25,6 +30,7 @@ export class AdminScreen implements OnInit {
   private notificationService = inject(NotificationService);
   private router = inject(Router);
   private destroyRef = inject(DestroyRef);
+  private dialog = inject(MatDialog);
 
   public name_user: string = '';
   public rol: string = '';
@@ -40,12 +46,11 @@ export class AdminScreen implements OnInit {
     'rfc',
     'ocupacion',
     'editar',
-    'eliminar'
+    'eliminar',
   ];
 
   public dataSource = new MatTableDataSource<AdministradorApi>([]);
 
-  // La tabla está dentro de un @if, por eso el paginador se asigna cuando aparece en la vista
   @ViewChild(MatPaginator) set paginator(paginator: MatPaginator | undefined) {
     if (paginator) {
       this.dataSource.paginator = paginator;
@@ -53,10 +58,9 @@ export class AdminScreen implements OnInit {
   }
 
   ngOnInit(): void {
-    // El nombre y el rol se toman de las cookies de sesión guardadas al iniciar sesión
     this.name_user = this.authService.getUserCompleteName();
     this.rol = this.authService.getUserRole();
-    // Se obtiene la lista de administradores al cargar la pantalla
+
     this.consulta$
       .pipe(
         tap(() => (this.cargando = true)),
@@ -75,10 +79,10 @@ export class AdminScreen implements OnInit {
         takeUntilDestroyed(this.destroyRef)
       )
       .subscribe(() => (this.cargando = false));
+
     this.obtenerAdmins();
   }
 
-  // Obtiene la lista de administradores y la asigna a la tabla
   public obtenerAdmins(): void {
     this.consulta$.next();
   }
@@ -106,13 +110,30 @@ export class AdminScreen implements OnInit {
     return params;
   }
 
-  // Redirige al formulario de registro en modo edición para el administrador seleccionado
   public goEditar(idUser: number): void {
     this.router.navigate(['registro-usuarios', 'administrador', idUser]);
   }
 
-  public delete(idUser: number): void {
-    // Pendiente: confirmar y llamar al servicio de eliminación
-    console.log('Eliminar administrador', idUser);
+  public delete(idAdmin: number, idUsuario: number, nombre: string): void {
+    if (idUsuario === Number(this.authService.getUserId())) {
+      this.notificationService.error('No puedes eliminar tu propia cuenta de administrador');
+      return;
+    }
+
+    this.dialog
+      .open<EliminarUsuarioModal, DatosModalEliminar, boolean>(EliminarUsuarioModal, {
+        data: { id: idAdmin, rol: 'administrador', nombre },
+        panelClass: 'modal-eliminar',
+        width: '420px',
+        maxWidth: '92vw',
+        autoFocus: 'dialog',
+      })
+      .afterClosed()
+      .subscribe((eliminado) => {
+        if (eliminado) {
+          this.notificationService.success('Administrador eliminado correctamente');
+          this.obtenerAdmins();
+        }
+      });
   }
 }

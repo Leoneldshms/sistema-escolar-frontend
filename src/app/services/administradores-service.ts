@@ -104,4 +104,34 @@ export class AdministradoresService {
   public obtenerListaAdmins(params: ParamsListado = {}): Observable<AdministradorApi[]> {
     return this.http.get<AdministradorApi[]>(`${environment.url_api}/lista-admins/`, { params });
   }
+
+  public obtenerAdminPorID(id: number): Observable<AdministradorApi> {
+    return this.http.get<AdministradorApi>(`${environment.url_api}/admin/`, { params: { id } });
+  }
+
+  public adminAFormulario(admin: AdministradorApi): DatosAdministrador {
+    return {
+      id: admin.id,
+      rol: 'administrador',
+      clave_admin: admin.clave_admin,
+      first_name: admin.user.first_name,
+      last_name: admin.user.last_name,
+      email: admin.user.email,
+      password: '',
+      confirmar_password: '',
+      telefono: admin.telefono,
+      rfc: admin.rfc,
+      edad: admin.edad,
+      ocupacion: admin.ocupacion,
+    };
+  }
+
+  public actualizarAdmin(data: DatosAdministrador): Observable<unknown> {
+    const { password, confirmar_password, ...datos } = data;
+    return this.http.put<unknown>(`${environment.url_api}/admin/`, datos);
+  }
+
+  public desactivarAdmin(id: number): Observable<unknown> {
+    return this.http.patch<unknown>(`${environment.url_api}/admin/`, { id, is_active: false });
+  }
 }

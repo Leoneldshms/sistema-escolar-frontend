@@ -111,7 +111,9 @@ export class AlumnosService {
     return error;
   }
 
-  public registrarAlumno(data: Omit<RegistroAlumno, 'fecha_nacimiento'> & { fecha_nacimiento: string }): Observable<unknown> {
+  public registrarAlumno(
+    data: Omit<RegistroAlumno, 'fecha_nacimiento'> & { fecha_nacimiento: string }
+  ): Observable<unknown> {
     return this.http.post<unknown>(`${environment.url_api}/alumnos/`, data);
   }
 
