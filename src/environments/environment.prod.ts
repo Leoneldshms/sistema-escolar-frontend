@@ -1,4 +1,4 @@
 export const environment = {
   production: true,
-  url_api: 'https://api.example.com',
+  url_api: 'https://sistema-escolar-backend-7vjw.onrender.com',
 };

@@ -32,7 +32,7 @@ Aplicación web de gestión escolar desarrollada con Angular 20. Consume la API 
    npm run build
    ```
 
-   Antes de compilar para producción, reemplaza `url_api` en `src/environments/environment.prod.ts` por la URL pública del backend. Configura el backend para permitir el origen del frontend mediante `CORS_ALLOWED_ORIGINS`.
+   La configuración de producción apunta a `https://sistema-escolar-backend-7vjw.onrender.com`. Si cambia el dominio del backend, actualiza `url_api` en `src/environments/environment.prod.ts`. Configura el backend para permitir el origen del frontend mediante `CORS_ALLOWED_ORIGINS`.
 
 ## Credenciales de prueba
 
