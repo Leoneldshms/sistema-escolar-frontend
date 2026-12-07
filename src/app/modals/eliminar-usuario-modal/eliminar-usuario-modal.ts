@@ -2,8 +2,9 @@ import { Component, inject } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogModule, MatDialogRef } from '@angular/material/dialog';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { Observable, throwError } from 'rxjs';
+import { Observable } from 'rxjs';
 import { AdministradoresService } from '../../services/administradores-service';
+import { AlumnosService } from '../../services/alumnos-service';
 import { MaestrosService } from '../../services/maestros-service';
 import { mensajeError } from '../../shared/mensaje-error';
 
@@ -45,6 +46,7 @@ export class EliminarUsuarioModal {
   public data = inject<DatosModalEliminar>(MAT_DIALOG_DATA);
   private dialogRef = inject(MatDialogRef<EliminarUsuarioModal, boolean>);
   private administradoresService = inject(AdministradoresService);
+  private alumnosService = inject(AlumnosService);
   private maestrosService = inject(MaestrosService);
 
   public textos = TEXTOS[this.data.rol];
@@ -79,14 +81,13 @@ export class EliminarUsuarioModal {
   private ejecutarEliminacion(): Observable<unknown> {
     switch (this.data.rol) {
       case 'administrador':
-        // PATCH: cambia la cuenta a inactiva
+        // DELETE: cambia la cuenta a inactiva
         return this.administradoresService.desactivarAdmin(this.data.id);
       case 'maestro':
         // DELETE: borra el registro
         return this.maestrosService.eliminarMaestro(this.data.id);
-      default:
-        // Pendiente: la práctica de alumnos agrega aquí su llamada al servicio de alumnos
-        return throwError(() => new Error('Eliminación no disponible para este tipo de usuario'));
+      case 'alumno':
+        return this.alumnosService.eliminarAlumno(this.data.id);
     }
   }
 }

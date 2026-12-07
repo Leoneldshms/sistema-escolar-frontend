@@ -1,10 +1,10 @@
 import { Component, DestroyRef, inject, OnInit, ViewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { MatPaginator } from '@angular/material/paginator';
+import { MatPaginator, PageEvent } from '@angular/material/paginator';
 import { Sort } from '@angular/material/sort';
 import { MatDialog } from '@angular/material/dialog';
 import { MatTableDataSource } from '@angular/material/table';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { catchError, of, Subject, switchMap, tap } from 'rxjs';
 import { SHARED_IMPORTS } from '../../shared/shared.imports';
 import { PageHeader } from '../../partials/page-header/page-header';
@@ -29,6 +29,7 @@ export class MaestrosScreen implements OnInit {
   private maestrosService = inject(MaestrosService);
   private notificationService = inject(NotificationService);
   private router = inject(Router);
+  private route = inject(ActivatedRoute);
   private destroyRef = inject(DestroyRef);
   private dialog = inject(MatDialog);
 
@@ -37,6 +38,8 @@ export class MaestrosScreen implements OnInit {
   public cargando: boolean = false;
   public filtros: ParamsListado = {};
   public orden: Sort = { active: '', direction: '' };
+  public pageIndex: number = 0;
+  public pageSize: number = 5;
   private consulta$ = new Subject<void>();
 
   public displayedColumns: string[] = [
@@ -56,6 +59,8 @@ export class MaestrosScreen implements OnInit {
 
   @ViewChild(MatPaginator) set paginator(paginator: MatPaginator | undefined) {
     if (paginator) {
+      paginator.pageIndex = this.pageIndex;
+      paginator.pageSize = this.pageSize;
       this.dataSource.paginator = paginator;
     }
   }
@@ -63,6 +68,7 @@ export class MaestrosScreen implements OnInit {
   ngOnInit(): void {
     this.name_user = this.authService.getUserCompleteName();
     this.rol = this.authService.getUserRole();
+    this.restaurarEstado();
 
     this.consulta$
       .pipe(
@@ -70,8 +76,7 @@ export class MaestrosScreen implements OnInit {
         switchMap(() =>
           this.maestrosService.obtenerListaMaestros(this.armarParams()).pipe(
             tap((response) => {
-              this.dataSource.data = response;
-              this.dataSource.paginator?.firstPage();
+            this.actualizarDatos(response);
             }),
             catchError(() => {
               this.notificationService.error('No se pudo obtener la lista de maestros');
@@ -92,12 +97,22 @@ export class MaestrosScreen implements OnInit {
 
   public aplicarFiltros(filtros: ParamsListado): void {
     this.filtros = filtros;
+    this.pageIndex = 0;
+    this.sincronizarUrl();
     this.obtenerMaestros();
   }
 
   public cambiarOrden(sort: Sort): void {
     this.orden = sort;
+    this.pageIndex = 0;
+    this.sincronizarUrl();
     this.obtenerMaestros();
+  }
+
+  public cambiarPagina(event: PageEvent): void {
+    this.pageIndex = event.pageIndex;
+    this.pageSize = event.pageSize;
+    this.sincronizarUrl();
   }
 
   public get hayFiltros(): boolean {
@@ -111,6 +126,58 @@ export class MaestrosScreen implements OnInit {
         this.orden.direction === 'desc' ? `-${this.orden.active}` : this.orden.active;
     }
     return params;
+  }
+
+  private restaurarEstado(): void {
+    const query = this.route.snapshot.queryParamMap;
+    this.filtros = {};
+    for (const campo of ['search', 'area_investigacion']) {
+      const valor = query.get(campo);
+      if (valor !== null) {
+        this.filtros[campo] = valor;
+      }
+    }
+
+    const ordering = query.get('ordering') ?? '';
+    this.orden = ordering
+      ? {
+          active: ordering.startsWith('-') ? ordering.slice(1) : ordering,
+          direction: ordering.startsWith('-') ? 'desc' : 'asc',
+        }
+      : { active: '', direction: '' };
+    const pageIndex = Number(query.get('page'));
+    const pageSize = Number(query.get('pageSize'));
+    this.pageIndex = Number.isInteger(pageIndex) && pageIndex >= 0 ? pageIndex : 0;
+    this.pageSize = [5, 10, 20].includes(pageSize) ? pageSize : 5;
+  }
+
+  private sincronizarUrl(): void {
+    const ordering = this.orden.active && this.orden.direction
+      ? (this.orden.direction === 'desc' ? `-${this.orden.active}` : this.orden.active)
+      : null;
+    this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: {
+        ...this.filtros,
+        ordering,
+        page: this.pageIndex,
+        pageSize: this.pageSize,
+      },
+      replaceUrl: true,
+    });
+  }
+
+  private actualizarDatos(datos: MaestroApi[]): void {
+    const paginaAnterior = this.pageIndex;
+    const ultimaPagina = Math.max(Math.ceil(datos.length / this.pageSize) - 1, 0);
+    this.pageIndex = Math.min(this.pageIndex, ultimaPagina);
+    if (this.dataSource.paginator) {
+      this.dataSource.paginator.pageIndex = this.pageIndex;
+    }
+    this.dataSource.data = datos;
+    if (this.pageIndex !== paginaAnterior) {
+      this.sincronizarUrl();
+    }
   }
 
   public goEditar(idMaestro: number, idUsuario: number): void {

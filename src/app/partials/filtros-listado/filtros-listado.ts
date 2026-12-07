@@ -19,6 +19,7 @@ export class FiltrosListado implements OnInit {
   @Input() public filtroExtraParam: string = '';
   @Input() public filtroExtraLabel: string = '';
   @Input() public mostrarEdad: boolean = true;
+  @Input() public valoresIniciales: ParamsListado = {};
   @Output() public filtrosChange = new EventEmitter<ParamsListado>();
 
   public formulario = new FormGroup({
@@ -29,6 +30,18 @@ export class FiltrosListado implements OnInit {
   });
 
   public ngOnInit(): void {
+    this.formulario.patchValue(
+      {
+        search: String(this.valoresIniciales['search'] ?? ''),
+        filtroExtra: String(
+          this.filtroExtraParam ? (this.valoresIniciales[this.filtroExtraParam] ?? '') : ''
+        ),
+        edad_min: this.valoresIniciales['edad_min'] ?? '',
+        edad_max: this.valoresIniciales['edad_max'] ?? '',
+      },
+      { emitEvent: false }
+    );
+
     this.formulario.valueChanges
       .pipe(
         debounceTime(300),

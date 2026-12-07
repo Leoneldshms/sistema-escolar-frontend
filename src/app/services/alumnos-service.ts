@@ -4,10 +4,12 @@ import { Observable } from 'rxjs';
 import { environment } from '../../environments/environment';
 import {
   AlumnoApi,
+  DatosEnvioAlumno,
   ErroresFormulario,
   ParamsListado,
   RegistroAlumno,
 } from '../interfaces/usuarios.interfaces';
+import { parsearFecha } from '../shared/utils-formulario';
 import { ErrorsService } from './tools/errors-service';
 import { ValidatorService } from './tools/validator-service';
 
@@ -111,10 +113,62 @@ export class AlumnosService {
     return error;
   }
 
-  public registrarAlumno(
-    data: Omit<RegistroAlumno, 'fecha_nacimiento'> & { fecha_nacimiento: string }
-  ): Observable<unknown> {
+  public registrarAlumno(data: DatosEnvioAlumno): Observable<unknown> {
     return this.http.post<unknown>(`${environment.url_api}/alumnos/`, data);
+  }
+
+  public obtenerAlumnoPorID(id: number): Observable<AlumnoApi> {
+    return this.http.get<AlumnoApi>(`${environment.url_api}/alumnos/`, { params: { id } });
+  }
+
+  public alumnoAFormulario(alumno: AlumnoApi): RegistroAlumno {
+    return {
+      id: alumno.id,
+      rol: 'alumno',
+      matricula: alumno.matricula ?? '',
+      first_name: alumno.user.first_name,
+      last_name: alumno.user.last_name,
+      email: alumno.user.email,
+      password: '',
+      confirmar_password: '',
+      fecha_nacimiento: parsearFecha(alumno.fecha_nacimiento),
+      curp: alumno.curp ?? '',
+      rfc: alumno.rfc ?? '',
+      edad: alumno.edad,
+      telefono: alumno.telefono ?? '',
+      ocupacion: alumno.ocupacion ?? '',
+    };
+  }
+
+  public actualizarAlumno(data: DatosEnvioAlumno & { id: number }): Observable<unknown> {
+    const {
+      id,
+      first_name,
+      last_name,
+      matricula,
+      fecha_nacimiento,
+      curp,
+      rfc,
+      edad,
+      telefono,
+      ocupacion,
+    } = data;
+    return this.http.put<unknown>(`${environment.url_api}/alumnos/`, {
+      id,
+      first_name,
+      last_name,
+      matricula,
+      fecha_nacimiento,
+      curp,
+      rfc,
+      edad,
+      telefono,
+      ocupacion,
+    });
+  }
+
+  public eliminarAlumno(id: number): Observable<unknown> {
+    return this.http.delete<unknown>(`${environment.url_api}/alumnos/`, { params: { id } });
   }
 
   public obtenerListaAlumnos(params: ParamsListado = {}): Observable<AlumnoApi[]> {

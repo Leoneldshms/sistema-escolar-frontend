@@ -187,7 +187,7 @@
           <button
             class="btn btn-primary"
             type="button"
-            [disabled]="enviando"
+            [disabled]="enviando || cargando"
             (click)="registrar()"
           >
             Registrar
@@ -195,7 +195,13 @@
         }
 
         @if (editar) {
-          <button class="btn btn-primary" type="button" (click)="actualizar()">Actualizar</button>
+          <button
+            class="btn btn-primary"
+            type="button"
+            [disabled]="enviando || cargando"
+            (click)="actualizar()">
+            Actualizar
+          </button>
         }
       </div>
     </div>

@@ -45,3 +45,5 @@ Thumbs.db
 # Environment files
 .venv
 .env
+.env.*
+!.env.example

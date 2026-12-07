@@ -132,6 +132,6 @@ export class AdministradoresService {
   }
 
   public desactivarAdmin(id: number): Observable<unknown> {
-    return this.http.patch<unknown>(`${environment.url_api}/admin/`, { id, is_active: false });
+    return this.http.delete<unknown>(`${environment.url_api}/admin/`, { params: { id } });
   }
 }

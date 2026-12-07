@@ -65,14 +65,15 @@ export interface AlumnoApi {
   matricula: string;
   curp: string;
   rfc: string;
-  fecha_nacimiento: string;
-  edad: number;
+  fecha_nacimiento: string | null;
+  edad: number | null;
   telefono: string;
   ocupacion: string;
 }
 
 // Modelo del formulario de registro de alumnos
 export interface RegistroAlumno {
+  id?: number;
   rol: string;
   matricula: string;
   first_name: string;
@@ -87,6 +88,10 @@ export interface RegistroAlumno {
   telefono: string;
   ocupacion: string;
 }
+
+export type DatosEnvioAlumno = Omit<RegistroAlumno, 'fecha_nacimiento'> & {
+  fecha_nacimiento: string;
+};
 
 // Modelo del formulario de registro de maestros
 export interface RegistroMaestro {
